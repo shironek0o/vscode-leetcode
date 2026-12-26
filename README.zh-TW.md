@@ -18,9 +18,11 @@
 
 ## 快速開始
 
-請在同一台 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Zen 或 Firefox。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
+請在同一台 Windows 或 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Zen 或 Firefox。在 Windows 上，請確認新開的終端機可以執行 `py -3 --version` 或 `python --version`。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
 
 ### 1. 安裝擴充功能
+
+目前發布的 2.5.0 版還不能在 Windows 上使用 Browser Sync。下一版推出前，Windows 使用者請先[從原始碼建置](#從原始碼建置)並安裝，不要使用下方的 Marketplace 或 VSIX 下載連結。
 
 > 從 GitHub 初版升級時，請先停用 `shironek0o.vscode-leetcode` 並重新載入 VS Code。原本的解答檔和設定會保留，安裝後請用 Browser Sync 重新登入。
 
@@ -46,7 +48,7 @@ code --install-extension shironek0o.leetcode-shironek0o
 
 1. 在 Zen 或 Firefox 開啟 `about:debugging#/runtime/this-firefox`，保留這個分頁。
 2. 在 VS Code 按 `Ctrl+Shift+P`，執行 **Leetcode: Set Up Browser Sync**，再按 **Set Up and Copy Path**。這會註冊本機同步程式，並複製 `manifest.json` 的完整路徑。
-3. 回到剛才的分頁，點選 **Load Temporary Add-on...**。在選取檔案的視窗按 `Ctrl+L`，貼上路徑，再按 `Enter`。
+3. 回到剛才的分頁，點選 **Load Temporary Add-on...**。在 Windows 上，將完整路徑貼到「檔案名稱」欄位，再按 `Enter`。在 Linux 上，在選取檔案的視窗按 `Ctrl+L`，貼上路徑，再按 `Enter`。
 
 ### 3. 登入 LeetCode
 

@@ -3,7 +3,7 @@ import { globalState } from './globalState';
 import { leetcodeClient } from './leetCodeClient';
 import { queryUserData } from './request/query-user-data';
 import { UserStatus } from './shared';
-import { receiveBrowserCookie } from './utils/browserCookieSync';
+import { receiveBrowserCookie, supportsBrowserSync } from './utils/browserCookieSync';
 import { handleError } from './utils/errorUtils';
 
 class LeetCodeManager {
@@ -54,9 +54,9 @@ class LeetCodeManager {
 	}
 
 	public async signIn(): Promise<void> {
-		if (process.platform !== 'linux' || vscode.env.remoteName) {
+		if (!supportsBrowserSync()) {
 			vscode.window.showWarningMessage(
-				'Leetcode Browser Sync requires local VS Code on Linux and the Zen or Firefox extension.',
+				'Leetcode Browser Sync requires local VS Code on Windows or Linux and the Zen or Firefox add-on.',
 			);
 			return;
 		}

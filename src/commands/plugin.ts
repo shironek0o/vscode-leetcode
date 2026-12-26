@@ -1,11 +1,13 @@
-import { chmod, copy } from 'fs-extra';
+import { chmod, copy, readFile, writeFile } from 'fs-extra';
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 import { leetCodeTreeDataProvider } from '../explorer/LeetCodeTreeDataProvider';
 import { IQuickItemEx, SortingStrategy } from '../shared';
+import { supportsBrowserSync } from '../utils/browserCookieSync';
 import { handleError } from '../utils/errorUtils';
+import { findPython, registerWindowsHelper } from '../utils/windowsBrowserSync';
 
 const SORT_ORDER: SortingStrategy[] = [
 	SortingStrategy.None,
@@ -43,9 +45,9 @@ export function getSortingStrategy(): SortingStrategy {
 }
 
 export async function setupBrowserSync(context: vscode.ExtensionContext): Promise<void> {
-	if (process.platform !== 'linux' || vscode.env.remoteName) {
+	if (!supportsBrowserSync()) {
 		vscode.window.showWarningMessage(
-			'Open a local VS Code window on Linux to set up Browser Sync.',
+			'Open a local VS Code window on Windows or Linux to set up Browser Sync.',
 		);
 		return;
 	}
@@ -56,7 +58,7 @@ export async function setupBrowserSync(context: vscode.ExtensionContext): Promis
 		{
 			modal: true,
 			detail:
-				'This registers the local helper in ~/.mozilla/native-messaging-hosts and copies the browser add-on manifest path to your clipboard.',
+				'This registers the local helper for your user account and copies the browser add-on manifest path to your clipboard.',
 		},
 		action,
 	);
@@ -68,9 +70,25 @@ export async function setupBrowserSync(context: vscode.ExtensionContext): Promis
 		const addon = path.join(storage, 'browser-sync');
 		const helper = path.join(storage, 'install-browser-sync.py');
 		await copy(context.asAbsolutePath('browser-sync'), addon);
-		await copy(context.asAbsolutePath('scripts/install-browser-sync.py'), helper);
-		await chmod(helper, 0o700);
-		await promisify(execFile)('python3', ['-I', helper, '--install'], { cwd: storage });
+		const helperSource = await readFile(
+			context.asAbsolutePath('scripts/install-browser-sync.py'),
+			'utf8',
+		);
+		// Linux executes the helper directly and requires an LF-terminated shebang.
+		await writeFile(helper, helperSource.replace(/\r\n/g, '\n'));
+		if (process.platform === 'win32') {
+			const python = await findPython(storage);
+			if (!python) {
+				vscode.window.showErrorMessage(
+					'Install Python 3, restart VS Code and run Leetcode: Set Up Browser Sync again.',
+				);
+				return;
+			}
+			await registerWindowsHelper(helper, python);
+		} else {
+			await chmod(helper, 0o700);
+			await promisify(execFile)('python3', ['-I', helper, '--install'], { cwd: storage });
+		}
 		await vscode.env.clipboard.writeText(path.join(addon, 'manifest.json'));
 		vscode.window.showInformationMessage(
 			'Path copied. Open about:debugging#/runtime/this-firefox in Zen or Firefox, choose “Load Temporary Add-on” and paste the path.',

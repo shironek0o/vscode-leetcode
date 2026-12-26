@@ -18,9 +18,11 @@
 
 ## Quick start
 
-Use a local VS Code window (1.93 or later) on a Linux desktop with Python 3 and Zen or Firefox. Browser Sync does not support Remote SSH, WSL or Dev Containers.
+Use a local VS Code window (1.93 or later) on Windows or Linux with Python 3 and Zen or Firefox. On Windows, make sure `py -3 --version` or `python --version` works in a new terminal. Browser Sync does not support Remote SSH, WSL or Dev Containers.
 
 ### 1. Install the extension
+
+The published version 2.5.0 does not support Browser Sync on Windows. Until the next release, Windows users need to [build from source](#build-from-source) instead of using the Marketplace or VSIX download below.
 
 > Upgrading from the original GitHub build? Disable `shironek0o.vscode-leetcode` and reload VS Code first. Your files and settings stay in place. Use Browser Sync to sign in again.
 
@@ -46,7 +48,7 @@ To update a manual installation, download the latest VSIX and install it again.
 
 1. Open `about:debugging#/runtime/this-firefox` in Zen or Firefox and keep the tab open.
 2. In VS Code, press `Ctrl+Shift+P` and run **Leetcode: Set Up Browser Sync**. Choose **Set Up and Copy Path** to register the local helper and copy the path to `manifest.json`.
-3. Return to the browser tab and choose **Load Temporary Add-on...**. In the file picker, press `Ctrl+L`, paste the path and press `Enter`.
+3. Return to the browser tab and choose **Load Temporary Add-on...**. On Windows, paste the full path into **File name** and press `Enter`. On Linux, press `Ctrl+L` in the file picker, paste the path and press `Enter`.
 
 ### 3. Sign in
 
