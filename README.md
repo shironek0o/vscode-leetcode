@@ -22,7 +22,7 @@ Use a local VS Code window (1.93 or later) on Windows or Linux with Python 3 and
 
 ### 1. Install the extension
 
-The published version 2.5.0 does not support Browser Sync on Windows. Until the next release, Windows users need to [build from source](#build-from-source) instead of using the Marketplace or VSIX download below.
+Windows requires version 2.6.0 or later for Browser Sync.
 
 > Upgrading from the original GitHub build? Disable `shironek0o.vscode-leetcode` and reload VS Code first. Your files and settings stay in place. Use Browser Sync to sign in again.
 

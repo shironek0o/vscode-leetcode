@@ -22,7 +22,7 @@
 
 ### 1. 安裝擴充功能
 
-目前發布的 2.5.0 版還不能在 Windows 上使用 Browser Sync。下一版推出前，Windows 使用者請先[從原始碼建置](#從原始碼建置)並安裝，不要使用下方的 Marketplace 或 VSIX 下載連結。
+在 Windows 上使用 Browser Sync 需要 2.6.0 以上版本。
 
 > 從 GitHub 初版升級時，請先停用 `shironek0o.vscode-leetcode` 並重新載入 VS Code。原本的解答檔和設定會保留，安裝後請用 Browser Sync 重新登入。
 
