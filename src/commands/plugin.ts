@@ -1,13 +1,11 @@
-import { chmod, copy, readFile, writeFile } from 'fs-extra';
-import { execFile } from 'node:child_process';
+import { ensureDir, pathExists, writeFile } from 'fs-extra';
 import * as path from 'node:path';
-import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 import { leetCodeTreeDataProvider } from '../explorer/LeetCodeTreeDataProvider';
 import { IQuickItemEx, SortingStrategy } from '../shared';
 import { supportsBrowserSync } from '../utils/browserCookieSync';
+import { installBrowserSync, MissingPythonError, SyncBrowser } from '../utils/browserSyncSetup';
 import { handleError } from '../utils/errorUtils';
-import { findPython, registerWindowsHelper } from '../utils/windowsBrowserSync';
 
 const SORT_ORDER: SortingStrategy[] = [
 	SortingStrategy.None,
@@ -44,6 +42,14 @@ export function getSortingStrategy(): SortingStrategy {
 	return leetCodeConfig.get<SortingStrategy>('problems.sortStrategy', SortingStrategy.None);
 }
 
+const SYNC_BROWSERS: Array<IQuickItemEx<SyncBrowser>> = [
+	{ label: 'Google Chrome', value: 'chrome' },
+	{ label: 'Microsoft Edge', value: 'edge' },
+	{ label: 'Zen or Firefox', value: 'firefox' },
+];
+
+let settingUpBrowserSync = false;
+
 export async function setupBrowserSync(context: vscode.ExtensionContext): Promise<void> {
 	if (!supportsBrowserSync()) {
 		vscode.window.showWarningMessage(
@@ -51,56 +57,103 @@ export async function setupBrowserSync(context: vscode.ExtensionContext): Promis
 		);
 		return;
 	}
-
-	const action = 'Set Up and Copy Path';
-	const choice = await vscode.window.showInformationMessage(
-		'Set up Leetcode Browser Sync for Zen or Firefox?',
-		{
-			modal: true,
-			detail:
-				'This registers the local helper for your user account and copies the browser add-on manifest path to your clipboard.',
-		},
-		action,
-	);
-	if (choice !== action) return;
-
-	try {
-		// The browser needs stable paths when VS Code replaces a versioned extension directory.
-		const storage = context.globalStorageUri.fsPath;
-		const addon = path.join(storage, 'browser-sync');
-		const helper = path.join(storage, 'install-browser-sync.py');
-		await copy(context.asAbsolutePath('browser-sync'), addon);
-		const helperSource = await readFile(
-			context.asAbsolutePath('scripts/install-browser-sync.py'),
-			'utf8',
-		);
-		// Linux executes the helper directly and requires an LF-terminated shebang.
-		await writeFile(helper, helperSource.replace(/\r\n/g, '\n'));
-		if (process.platform === 'win32') {
-			const python = await findPython(storage);
-			if (!python) {
-				vscode.window.showErrorMessage(
-					'Install Python 3, restart VS Code and run Leetcode: Set Up Browser Sync again.',
-				);
-				return;
-			}
-			await registerWindowsHelper(helper, python);
-		} else {
-			await chmod(helper, 0o700);
-			await promisify(execFile)('python3', ['-I', helper, '--install'], { cwd: storage });
-		}
-		await vscode.env.clipboard.writeText(path.join(addon, 'manifest.json'));
-		vscode.window.showInformationMessage(
-			'Path copied. Open about:debugging#/runtime/this-firefox in Zen or Firefox, choose “Load Temporary Add-on” and paste the path.',
-		);
-	} catch (error) {
-		const failure = error as NodeJS.ErrnoException;
-		if (failure?.code === 'ENOENT' && failure.path === 'python3') {
-			vscode.window.showErrorMessage(
-				'Install Python 3, then run Leetcode: Set Up Browser Sync again.',
-			);
-			return;
-		}
-		await handleError(error, 'set up Browser Sync');
+	if (settingUpBrowserSync) {
+		vscode.window.showInformationMessage('Browser Sync setup is already in progress.');
+		return;
 	}
+
+	settingUpBrowserSync = true;
+	let signIn = false;
+	try {
+		signIn = await runBrowserSyncSetup(context);
+	} catch (error) {
+		if (error instanceof MissingPythonError) {
+			vscode.window.showErrorMessage(error.message);
+		} else {
+			await handleError(error, 'set up Browser Sync');
+		}
+	} finally {
+		settingUpBrowserSync = false;
+	}
+	if (signIn) await vscode.commands.executeCommand('leetnotion.signin');
+}
+
+/** Returns whether the user chose to sign in after setup. */
+async function runBrowserSyncSetup(context: vscode.ExtensionContext): Promise<boolean> {
+	const browser = await vscode.window.showQuickPick(SYNC_BROWSERS, {
+		title: 'Set Up Leetcode Browser Sync',
+		placeHolder: 'Choose a browser to register the local helper and copy the extension path',
+	});
+	if (!browser) return false;
+
+	const addonPath = await installBrowserSync(
+		context.extensionUri.fsPath,
+		context.globalStorageUri.fsPath,
+		browser.value,
+	);
+	await vscode.env.clipboard.writeText(addonPath);
+
+	const choice = await vscode.window.showInformationMessage<vscode.MessageItem>(
+		`Add Leetcode Browser Sync to ${browser.label}`,
+		{ modal: true, detail: browserSyncSteps(browser) },
+		{ title: 'Sign In' },
+		{ title: 'Later', isCloseAffordance: true },
+	);
+	return choice?.title === 'Sign In';
+}
+
+function browserSyncSteps({ label, value }: IQuickItemEx<SyncBrowser>): string {
+	const linux = process.platform === 'linux';
+	if (value === 'firefox') {
+		return [
+			'The path to the add-on’s manifest.json file is on your clipboard.\n',
+			`1. Open about:debugging#/runtime/this-firefox in ${label}.`,
+			'2. Click “Load Temporary Add-on...”.',
+			linux
+				? '3. Press Ctrl+L, paste the file path and press Enter.'
+				: '3. Paste the path into File name and press Enter.',
+			'4. Click Sign In below.\n',
+			'If Zen hides the Extensions button, hover over the address, click the sliders icon on the right and select the orange Browser Sync icon.\n',
+			'The browser removes temporary add-ons when it restarts. Run this setup again the next time you need to sync.',
+		].join('\n');
+	}
+	return [
+		'The path to the extension folder is on your clipboard.\n',
+		`1. Open ${value}://extensions in ${label}.`,
+		'2. Turn on Developer mode and click “Load unpacked”.',
+		linux
+			? '3. Choose Home, press Ctrl+L and paste the folder path.'
+			: '3. Press Alt+D and paste the folder path.',
+		'4. Press Enter, select the folder and return here to sign in.',
+	].join('\n');
+}
+
+/** Offers Browser Sync once per user. Safe to call without awaiting. */
+export async function offerBrowserSync(
+	context: vscode.ExtensionContext,
+	hasAccount: boolean,
+): Promise<void> {
+	if (!supportsBrowserSync() || context.extensionMode === vscode.ExtensionMode.Test) return;
+
+	const storage = context.globalStorageUri.fsPath;
+	await ensureDir(storage);
+	try {
+		// Only one window can create the marker, and it also prevents later prompts.
+		await writeFile(path.join(storage, 'browser-sync-offered'), '', { flag: 'wx' });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException)?.code === 'EEXIST') return;
+		throw error;
+	}
+
+	if (hasAccount || settingUpBrowserSync) return;
+	for (const folder of ['browser-sync', 'browser-sync-chromium']) {
+		if (await pathExists(path.join(storage, folder, 'manifest.json'))) return;
+	}
+
+	const choice = await vscode.window.showInformationMessage(
+		'Install the Leetcode Browser Sync extension in Chrome, Edge, Zen or Firefox to sign in to LeetCode?',
+		'Set Up',
+		'Not Now',
+	);
+	if (choice === 'Set Up') await setupBrowserSync(context);
 }

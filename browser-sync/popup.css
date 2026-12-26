@@ -10,6 +10,9 @@
 	--ok: #2cbb5d;
 	--warn: #f0b429;
 	--err: #ef4743;
+	/* Dark enough for white button text. */
+	--ok-fill: #1a7f3c;
+	--err-fill: #c4302b;
 	color-scheme: dark;
 }
 
@@ -53,7 +56,8 @@ body {
 		box-shadow 0.2s;
 }
 
-.status[data-state='ok'] {
+.status[data-state='ok'],
+.status[data-state='err'] {
 	color: var(--fg);
 }
 
@@ -67,7 +71,7 @@ body {
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
 }
 
-.status[data-state='off'] .dot {
+.status[data-state='err'] .dot {
 	background: var(--err);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 22%, transparent);
 }
@@ -92,7 +96,7 @@ button {
 		transform 0.05s;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled, [data-result]) {
 	background: var(--accent-hi);
 }
 
@@ -112,12 +116,12 @@ button:disabled {
 }
 
 button[data-result='ok'] {
-	background: var(--ok);
+	background: var(--ok-fill);
 	color: #fff;
 }
 
 button[data-result='err'] {
-	background: var(--err);
+	background: var(--err-fill);
 	color: #fff;
 }
 

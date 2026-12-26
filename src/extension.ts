@@ -41,18 +41,19 @@ export let leetcodeTreeView: vscode.TreeView<LeetCodeNode> | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
 	try {
-		leetCodeManager.onStatusChanged(async () => {
+		leetCodeManager.onStatusChanged(() => {
 			leetCodeStatusBarController.updateStatusBar(
 				leetCodeManager.getStatus(),
 				leetCodeManager.getUser(),
 			);
 			leetCodeTreeDataProvider.refresh();
-			leetcodeClient.initialize();
 
 			const status = leetCodeManager.getStatus();
 			if (status === UserStatus.SignedIn && intervals.length === 0) {
-				await leetcodeClient.setTitleSlugQuestionNumberMapping();
 				startRecurringTasks();
+				leetcodeClient
+					.setTitleSlugQuestionNumberMapping()
+					.catch((error) => handleBackgroundError(error, 'load question numbers'));
 			} else if (status === UserStatus.SignedOut) {
 				intervals = clearIntervals(intervals);
 			}
@@ -60,12 +61,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
 		leetCodeTreeDataProvider.initialize(context);
 		await globalState.initialize(context);
-		leetcodeClient.initialize();
-
-		const status = leetCodeManager.getStatus();
-		if (status === UserStatus.SignedIn) {
-			startRecurringTasks();
-		}
 
 		explorerNodeManager.setOnNewProblemsDetected(async () => {
 			try {
@@ -84,7 +79,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			leetCodeTreeDataProvider.refresh();
 		});
 
-		leetcodeClient.setTitleSlugQuestionNumberMapping();
 		leetcodeTreeView = vscode.window.createTreeView('leetnotionExplorer', {
 			treeDataProvider: leetCodeTreeDataProvider,
 			showCollapseAll: true,
@@ -223,7 +217,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			},
 		);
 
-		await leetCodeManager.getLoginStatus();
+		// The welcome prompt must not hold up activation or contact LeetCode in unrelated windows.
+		const hasAccount = !!globalState.getCookie() || !!globalState.getUserStatus()?.username;
+		plugin
+			.offerBrowserSync(context, hasAccount)
+			.catch((error) => handleBackgroundError(error, 'offer Browser Sync'));
+
+		if (globalState.getCookie()) {
+			context.subscriptions.push(
+				leetcodeTreeView.onDidChangeVisibility(({ visible }) => {
+					if (visible) void leetCodeManager.getLoginStatus();
+				}),
+			);
+			if (
+				leetcodeTreeView.visible ||
+				(await vscode.workspace.findFiles('[0-9]*.*.cpp', null, 1)).length
+			) {
+				await leetCodeManager.getLoginStatus();
+			}
+		}
 	} catch (error) {
 		await handleError(error, 'initialize extension');
 	}

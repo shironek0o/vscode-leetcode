@@ -18,11 +18,11 @@
 
 ## Quick start
 
-Use a local VS Code window (1.93 or later) on Windows or Linux with Python 3 and Zen or Firefox. On Windows, make sure `py -3 --version` or `python --version` works in a new terminal. Browser Sync does not support Remote SSH, WSL or Dev Containers.
+Use a local VS Code window (1.93 or later) on Windows or Linux with Python 3 and a standard local installation of Google Chrome, Microsoft Edge, Zen or Firefox. On Windows, make sure `py -3 --version` or `python --version` works in a new terminal. Browser Sync does not support Remote SSH, WSL or Dev Containers.
 
 ### 1. Install the extension
 
-Windows requires version 2.6.0 or later for Browser Sync.
+Browser Sync supports Chrome and Edge from version 2.7.0. Zen and Firefox on Windows need version 2.6.0 or later.
 
 > Upgrading from the original GitHub build? Disable `shironek0o.vscode-leetcode` and reload VS Code first. Your files and settings stay in place. Use Browser Sync to sign in again.
 
@@ -46,19 +46,37 @@ To update a manual installation, download the latest VSIX and install it again.
 
 ### 2. Set up Browser Sync
 
-1. Open `about:debugging#/runtime/this-firefox` in Zen or Firefox and keep the tab open.
-2. In VS Code, press `Ctrl+Shift+P` and run **Leetcode: Set Up Browser Sync**. Choose **Set Up and Copy Path** to register the local helper and copy the path to `manifest.json`.
-3. Return to the browser tab and choose **Load Temporary Add-on...**. On Windows, paste the full path into **File name** and press `Enter`. On Linux, press `Ctrl+L` in the file picker, paste the path and press `Enter`.
+After installation, a one-time notification offers to set up the companion browser extension. Click **Set Up** to start. If you chose **Not Now**, open the **…** menu at the top of the Leetcode sidebar or press `Ctrl+Shift+P`, then run **Leetcode: Set Up Browser Sync**.
+
+Choose your browser. VS Code prepares the files, registers a local helper for that browser and copies the path you need. Keep the setup dialog open while you add the extension in the browser.
+
+**Chrome or Edge**
+
+1. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
+2. Turn on **Developer mode** and click **Load unpacked**.
+3. On Linux, choose **Home** and press `Ctrl+L`. On Windows, press `Alt+D`. Paste the path, press `Enter` and select the folder.
+
+**Zen or Firefox**
+
+1. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on...**.
+2. Paste the copied path to `manifest.json` and open the file. On Linux, press `Ctrl+L` before pasting.
 
 ### 3. Sign in
 
-1. Sign in to [leetcode.com](https://leetcode.com/) in the same browser.
-2. In VS Code, run **Leetcode: Sign In** from the Command Palette.
-3. Return to the signed-in tab. From the browser’s Extensions menu, open **Leetcode Browser Sync** and click **同步到 Leetcode** (Sync to Leetcode).
+1. Click **Sign In** in the VS Code setup dialog. If you closed it, run **Leetcode: Sign In** from the Command Palette.
+2. Sign in to [leetcode.com](https://leetcode.com/) in the browser you set up. Any sign-in method works, including Google. If you’re already signed in, just open the site.
+3. In the signed-in tab, open **Leetcode Browser Sync** from the browser’s Extensions menu and click **同步到 Leetcode** (Sync to Leetcode).
+
+If Zen hides the Extensions button, hover over the address and click the sliders icon on the right. Then select the orange **Browser Sync** icon under **Extensions**.
+
+VS Code opens LeetCode in your default browser. If it asks whether to open an external website, check that the address is on `leetcode.com` and click **Open**. If you set up a different browser, switch to it and continue there. You can keep your default browser as it is.
 
 When VS Code confirms your username, run **Leetcode: Search Problem** to open your first problem. VS Code saves your session locally.
 
-After restarting the browser, repeat step 2 the next time you need to sync. This reloads the temporary add-on.
+### Sync again later
+
+- **Chrome or Edge** After updating this extension, run **Leetcode: Set Up Browser Sync** again. If the browser still uses the old version, click **Reload** on the Leetcode Browser Sync card on the extensions page.
+- **Zen or Firefox** Restarting the browser removes the temporary add-on. Run the setup again the next time you need to sync.
 
 ## Solve a problem
 

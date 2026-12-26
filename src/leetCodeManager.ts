@@ -10,32 +10,37 @@ class LeetCodeManager {
 	private currentUser: string | undefined;
 	private userStatus = UserStatus.SignedOut;
 	private signingIn = false;
+	private restoring?: Promise<void>;
 
 	private readonly _onStatusChanged = new vscode.EventEmitter<void>();
 	public readonly onStatusChanged: vscode.Event<void> = this._onStatusChanged.event;
 
+	// A command and the Problems view can request the saved session at the same time.
 	public async getLoginStatus(): Promise<void> {
+		const cookie = globalState.getCookie();
+		if (!cookie || this.currentUser || this.signingIn) return;
+		this.restoring ??= this.restoreSession(cookie).finally(() => {
+			this.restoring = undefined;
+		});
+		return this.restoring;
+	}
+
+	private async restoreSession(cookie: string): Promise<void> {
 		try {
-			const cookie = globalState.getCookie();
-			if (!cookie) {
-				throw new Error('No cookie found');
+			const data = await queryUserData(cookie);
+			if (this.signingIn || cookie !== globalState.getCookie()) return;
+			if (data?.isSignedIn === false) {
+				await globalState.removeAll();
+				return;
 			}
+			if (!data?.isSignedIn || !data.username) return;
 			leetcodeClient.initialize();
-			const userInfo = await leetcodeClient.getUserInfo();
-			if (userInfo && userInfo.username) {
-				this.currentUser = userInfo.username;
-				this.userStatus = UserStatus.SignedIn;
-			} else {
-				throw new Error('Failed to get user info');
-			}
-		} catch (error) {
-			handleError(error, 'check login status', { showDialog: false });
-			this.currentUser = undefined;
-			this.userStatus = UserStatus.SignedOut;
-			await globalState.removeAll();
-			leetcodeClient.signOut();
-		} finally {
+			this.currentUser = data.username;
+			this.userStatus = UserStatus.SignedIn;
 			this._onStatusChanged.fire();
+		} catch (error) {
+			// A connection failure does not invalidate the saved session.
+			await handleError(error, 'check login status', { showDialog: false });
 		}
 	}
 
@@ -53,10 +58,14 @@ class LeetCodeManager {
 		this._onStatusChanged.fire();
 	}
 
+	public get isSigningIn(): boolean {
+		return this.signingIn;
+	}
+
 	public async signIn(): Promise<void> {
 		if (!supportsBrowserSync()) {
 			vscode.window.showWarningMessage(
-				'Leetcode Browser Sync requires local VS Code on Windows or Linux and the Zen or Firefox add-on.',
+				'Leetcode Browser Sync requires local VS Code on Windows or Linux and the Chrome, Edge, Zen or Firefox extension.',
 			);
 			return;
 		}

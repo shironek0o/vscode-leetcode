@@ -141,7 +141,7 @@ export function receiveBrowserCookie(token: vscode.CancellationToken): Promise<s
 				const opened = await vscode.env.openExternal(vscode.Uri.parse(urls.login));
 				if (!opened && !finished) {
 					vscode.window.showWarningMessage(
-						'Open leetcode.com in Zen or Firefox to complete sign-in.',
+						'Open leetcode.com in the browser with Leetcode Browser Sync to complete sign-in.',
 					);
 				}
 			} catch (error) {

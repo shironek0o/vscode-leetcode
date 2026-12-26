@@ -82,7 +82,7 @@ test('registerWindowsHelper writes the launcher and manifest before registering 
 			assert.equal(
 				await readFile(launcher, 'utf8'),
 				'@echo off\r\nsetlocal DisableDelayedExpansion\r\nchcp 65001 >nul\r\n' +
-					`"C:\\王 100%%!&\\python.exe" -I "${helper.replace(/%/g, '%%')}"\r\n`,
+					'"C:\\王 100%%!&\\python.exe" -I "%~sdp0install-browser-sync.py"\r\n',
 			);
 			assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), {
 				name: 'leetnotion_browser_sync',
@@ -95,6 +95,27 @@ test('registerWindowsHelper writes the launcher and manifest before registering 
 		},
 	);
 	assert.equal(registrations, 1);
+});
+
+test('a per-user interpreter can run without embedding a Unicode profile name in the launcher', async (t) => {
+	const directory = await temporaryDirectory(t);
+	const previous = process.env.USERPROFILE;
+	t.after(() => {
+		if (previous === undefined) delete process.env.USERPROFILE;
+		else process.env.USERPROFILE = previous;
+	});
+	process.env.USERPROFILE = 'C:\\Users\\測試';
+	const helper = join(directory, 'install-browser-sync.py');
+	await registerWindowsHelper(helper, 'C:\\Users\\測試\\Python 100%\\python.exe', async () => ({
+		stdout: '',
+	}));
+	const launcher = await readFile(join(directory, 'leetnotion_browser_sync.bat'), 'utf8');
+	assert.ok(
+		launcher.includes(
+			'"%USERPROFILE%\\Python 100%%\\python.exe" -I "%~sdp0install-browser-sync.py"',
+		),
+	);
+	assert.ok(!launcher.includes('測試'));
 });
 
 test('registerWindowsHelper reports a registry failure without retrying', async (t) => {

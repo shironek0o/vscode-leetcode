@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Leetcode Browser Sync",
-	"version": "1.0.4",
+	"version": "1.1.0",
 	"description": "Sync your LeetCode sign-in to Leetcode in VS Code on this computer.",
 	"icons": {
 		"48": "icon.svg",

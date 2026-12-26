@@ -18,11 +18,11 @@
 
 ## 快速開始
 
-請在同一台 Windows 或 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Zen 或 Firefox。在 Windows 上，請確認新開的終端機可以執行 `py -3 --version` 或 `python --version`。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
+請在同一台 Windows 或 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Chrome、Edge、Zen 或 Firefox 的一般桌面版。在 Windows 上，請確認新開的終端機可以執行 `py -3 --version` 或 `python --version`。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
 
 ### 1. 安裝擴充功能
 
-在 Windows 上使用 Browser Sync 需要 2.6.0 以上版本。
+Browser Sync 從 2.7.0 版開始支援 Chrome 和 Edge。在 Windows 上使用 Zen 或 Firefox，需要 2.6.0 以上版本。
 
 > 從 GitHub 初版升級時，請先停用 `shironek0o.vscode-leetcode` 並重新載入 VS Code。原本的解答檔和設定會保留，安裝後請用 Browser Sync 重新登入。
 
@@ -46,19 +46,37 @@ code --install-extension shironek0o.leetcode-shironek0o
 
 ### 2. 設定 Browser Sync
 
-1. 在 Zen 或 Firefox 開啟 `about:debugging#/runtime/this-firefox`，保留這個分頁。
-2. 在 VS Code 按 `Ctrl+Shift+P`，執行 **Leetcode: Set Up Browser Sync**，再按 **Set Up and Copy Path**。這會註冊本機同步程式，並複製 `manifest.json` 的完整路徑。
-3. 回到剛才的分頁，點選 **Load Temporary Add-on...**。在 Windows 上，將完整路徑貼到「檔案名稱」欄位，再按 `Enter`。在 Linux 上，在選取檔案的視窗按 `Ctrl+L`，貼上路徑，再按 `Enter`。
+安裝後會出現一次通知，詢問是否設定搭配使用的瀏覽器擴充功能，按 **Set Up** 就能開始。如果先前按了 **Not Now**，可以從 Leetcode 側邊欄上方的 **…** 選單，或按 `Ctrl+Shift+P` 執行 **Leetcode: Set Up Browser Sync**。
+
+選擇你要用的瀏覽器後，VS Code 會準備好檔案、為該瀏覽器註冊本機同步程式，並複製需要的路徑。接著讓設定視窗開著，到瀏覽器完成以下步驟。
+
+**Chrome 或 Edge**
+
+1. 在 Chrome 開啟 `chrome://extensions`，或在 Edge 開啟 `edge://extensions`。
+2. 開啟 **Developer mode**（開發人員模式），點選 **Load unpacked**（載入未封裝項目）。
+3. 在 Linux 上先選「家目錄」再按 `Ctrl+L`，Windows 則按 `Alt+D`。貼上剛才複製的路徑，按 `Enter` 並選取該資料夾。
+
+**Zen 或 Firefox**
+
+1. 開啟 `about:debugging#/runtime/this-firefox`，點選 **Load Temporary Add-on...**（載入暫用附加元件）。
+2. 貼上剛才複製的 `manifest.json` 路徑，開啟該檔案。在 Linux 上，請先按 `Ctrl+L` 再貼上。
 
 ### 3. 登入 LeetCode
 
-1. 在同一個瀏覽器登入 [leetcode.com](https://leetcode.com/)。
-2. 回到 VS Code，按 `Ctrl+Shift+P` 執行 **Leetcode: Sign In**。
-3. 切回已登入的分頁，從瀏覽器的擴充功能選單開啟 **Leetcode Browser Sync**，點選 **同步到 Leetcode**。
+1. 在 VS Code 的設定視窗按 **Sign In**。如果視窗已經關閉，請從命令選擇區執行 **Leetcode: Sign In**。
+2. 在剛才設定的瀏覽器登入 [leetcode.com](https://leetcode.com/)。用 Google 帳號或其他方式登入都可以，已經登入的話直接開啟網站即可。
+3. 在已登入的分頁，從瀏覽器的擴充功能選單開啟 **Leetcode Browser Sync**，點選 **同步到 Leetcode**。
+
+如果 Zen 沒有顯示擴充功能按鈕，請將滑鼠移到網址上，點選右側的滑桿圖示，再從 **Extensions**（擴充功能）區塊選取橘色的 **Browser Sync** 圖示。
+
+VS Code 會用預設瀏覽器開啟 LeetCode。如果出現是否開啟外部網站的確認視窗，請先確認網址屬於 `leetcode.com`，再按 **Open**。如果你設定的是另一個瀏覽器，切換過去繼續操作即可，不必更改預設瀏覽器。
 
 看到 VS Code 顯示你的使用者名稱後，就能執行 **Leetcode: Search Problem** 開始解題。VS Code 會在本機保留登入狀態。
 
-如果瀏覽器曾經重啟，下次需要同步時，請先重做「設定 Browser Sync」，重新載入暫時附加元件。
+### 之後需要重新同步時
+
+- **Chrome 或 Edge**　更新本擴充功能後，請重新執行 **Leetcode: Set Up Browser Sync**。如果瀏覽器仍在使用舊版，請到擴充功能頁面，在 Leetcode Browser Sync 的卡片上按重新載入。
+- **Zen 或 Firefox**　瀏覽器重新啟動後會移除暫用附加元件，下次需要同步時再執行一次設定即可。
 
 ## 解題流程
 
