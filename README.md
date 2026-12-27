@@ -117,9 +117,14 @@ During a live contest, the extension hides hints, editorials, community solution
 
 Choose **Official editor** when you enter a live contest, then select a problem. Write, run and submit in the LeetCode editor from the start. It opens in [VS Code’s integrated browser](https://code.visualstudio.com/docs/debugtest/integrated-browser), which may ask you to sign in separately. If the integrated browser is unavailable, you can open the page in your default browser.
 
-**Open locally** keeps your usual VS Code editor. Run and Submit send your current solution without its edit history. Switching editors later cannot recover earlier edits.
+With **Open locally**, **Run** sends your current code and test cases to LeetCode. During a live contest, **Submit** gives you two options.
 
-After the contest, select **Rankings & Replay** to open the official standings. LeetCode decides whether a [Code Replay](https://leetcode.com/discuss/post/5736503/) is available for each submission.
+- **Copy & Open Editor** replaces your clipboard with the code prepared for the judge and opens the same contest problem on LeetCode. Check the account and language. In the editor, select all, paste your code, review it, then click **Submit** on LeetCode. The extension won't paste or submit for you.
+- **Submit Directly** sends your current solution immediately. The official editor sees no paste or local edits, so Code Replay may be empty.
+
+Pasting does not restore earlier local edits. LeetCode decides what appears in the replay.
+
+After the contest, select **Rankings & Replay** to check the official standings for an available [Code Replay](https://leetcode.com/discuss/post/5736503/).
 
 ## Settings
 

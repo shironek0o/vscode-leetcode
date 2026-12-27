@@ -104,7 +104,7 @@ export async function openContest(previous?: Contest, target?: string): Promise<
 				{
 					modal: true,
 					detail:
-						'For Code Replay, write and submit in the official editor from the start. It opens in VS Code and may require a separate sign-in.\n\nLocal Run and Submit are experimental. They send the current solution without your editing history. Hints, solutions and AI actions are hidden. Editor completions keep their settings.',
+						'For Code Replay, write and submit in the official editor from the start. It opens in VS Code and may require a separate sign-in.\n\nLocally, Run (experimental) sends your code to LeetCode. Submit lets you copy it to paste yourself or submit directly without edit history. Hints, solutions and AI actions are hidden. Editor completions keep their settings.',
 				},
 				local,
 				official,

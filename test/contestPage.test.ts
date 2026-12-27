@@ -29,6 +29,7 @@ const vscode = {
 	},
 	window: {
 		showWarningMessage: async () => choice,
+		showErrorMessage: (message: string) => pages.push(message),
 		showQuickPick: async (items: { label: string }[]) => (selectRankings ? items.at(-1) : items[0]),
 	},
 	env: {
@@ -108,9 +109,26 @@ test('opening the default browser requires a separate choice if no integrated br
 	useBrowser = false;
 	choice = undefined;
 	const url = 'https://leetcode.com/contest/weekly-contest-500/ranking/';
-	await page.openContestPage(url);
+	assert.equal(await page.openContestPage(url), false);
 	assert.equal(pages.length, 0);
 	choice = 'Open in default browser';
-	await page.openContestPage(url);
+	assert.equal(await page.openContestPage(url), true);
 	assert.deepEqual(pages, ['external ' + url]);
+});
+
+test('browser command and external failures are reported without an unhandled rejection', async (t) => {
+	const url = 'https://leetcode.com/contest/weekly-contest-500/problems/example-problem/';
+	useBrowser = true;
+	choice = 'Open in default browser';
+	const rejected = async () => {
+		throw new Error('Browser unavailable');
+	};
+	for (const fail of [rejected, async () => false]) {
+		pages.length = 0;
+		t.mock.method(vscode.commands, 'executeCommand', fail);
+		t.mock.method(vscode.env, 'openExternal', fail);
+		assert.equal(await page.openContestPage(url), false);
+		assert.deepEqual(pages, [`Could not open ${url}`]);
+		t.mock.restoreAll();
+	}
 });

@@ -117,9 +117,14 @@ C++ 解答會存到 `contests/<contest-slug>/Q1.<problem-slug>.cpp`。切回同�
 
 想在賽後看官方回放，進入比賽時請選 **Official editor**，選題後從一開始就在 LeetCode 編輯器裡寫程式、測試和提交。題目會在 [VS Code 內建瀏覽器](https://code.visualstudio.com/docs/debugtest/integrated-browser)開啟，可能需要另外登入。若無法開啟內建瀏覽器，可以改用預設瀏覽器。
 
-選 **Open locally** 可以照常在 VS Code 寫程式。Run 和 Submit 只會送出當下的程式碼，不會附上編輯紀錄。中途切到官方編輯器也無法補回先前的操作。
+選 **Open locally** 就能在本機寫程式。按 **Run** 會把當下的程式碼和測資送到 LeetCode。比賽期間按 **Submit**，可以選擇提交方式。
 
-賽後按 **Rankings & Replay** 開啟該場的官方排名頁。每筆提交是否有 [Code Replay](https://leetcode.com/discuss/post/5736503/)，由 LeetCode 決定。
+- **Copy & Open Editor** 會把準備送交評測的程式碼複製到剪貼簿，取代原本的內容，並開啟該題的官方比賽頁面。確認帳號和程式語言後，在編輯器裡全選、貼上，檢查無誤後再按頁面上的 **Submit**。外掛不會自動貼上或送出。
+- **Submit Directly** 會立刻送出當下的解答。官方編輯器收不到貼上動作和本機編輯紀錄，回放可能是空白的。
+
+貼上程式碼無法補回先前在本機的編輯過程。回放會顯示哪些操作，由 LeetCode 決定。
+
+賽後按 **Rankings & Replay** 開啟該場的官方排名頁，查看有沒有 [Code Replay](https://leetcode.com/discuss/post/5736503/)。
 
 ## 設定
 

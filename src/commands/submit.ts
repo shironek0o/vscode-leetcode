@@ -4,13 +4,14 @@ import { leetCodeTreeItemDecorationProvider } from '../explorer/LeetCodeTreeItem
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
 import { leetcodeClient } from '../leetCodeClient';
-import { ContestError, verifyLiveProblem } from '../request/contest';
+import { ContestError, officialContestUrl, verifyLiveProblem } from '../request/contest';
 import { sessionManager } from '../sessionManager';
 import { ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
 import { getActiveFilePath } from '../utils/workspaceUtils';
 import { leetCodePreviewProvider } from '../webview/leetCodePreviewProvider';
 import { leetCodeSubmissionProvider } from '../webview/leetCodeSubmissionProvider';
+import { openContestPage } from './contestPage';
 import { readSolution } from './solution';
 
 const submitting = new Set<string>();
@@ -34,17 +35,43 @@ export async function submitSolution(uri?: vscode.Uri, expectedSlug?: string): P
 			const problem = await leetCodePreviewProvider.getQuestion(node);
 			if (problem.enableSubmit === false)
 				throw new ContestError('Submission is disabled for this contest problem.');
-			const confirm = 'Submit to contest';
+			const language = problem.codeSnippets?.find((s) => s.langSlug === lang)?.lang || lang;
+			const copy = 'Copy & Open Editor';
+			const direct = 'Submit Directly';
 			const answer = await vscode.window.showWarningMessage(
 				`Submit ${node.problemIndex} · ${node.name} to ${node.contest.title}?`,
 				{
 					modal: true,
 					detail:
-						'Live submission (experimental). A wrong answer may incur a time penalty. The official standings determine your score. Code Replay will not include edits made in your local file.',
+						`${copy} replaces your clipboard with your ${language} solution. On LeetCode, check your account and language, select all in the editor, paste and submit.\n\n` +
+						`${direct} (experimental) sends your code now without a paste. Code Replay may be empty.\n\n` +
+						'A wrong answer may incur a time penalty. Official standings determine your score.',
 				},
-				confirm,
+				copy,
+				direct,
 			);
-			if (answer !== confirm) return;
+			if (answer !== copy && answer !== direct) return;
+			verifyLiveProblem(node.contest, slug, questionId);
+			if (answer === copy) {
+				const url = officialContestUrl(node.contest, node);
+				try {
+					await vscode.env.clipboard.writeText(code);
+				} catch {
+					vscode.window.showErrorMessage(
+						'Could not copy the solution to the clipboard. Nothing was submitted.',
+					);
+					return;
+				}
+				const opened = await openContestPage(url);
+				// A notification pauses the integrated browser and blocks pasting.
+				vscode.window.setStatusBarMessage(
+					opened
+						? `$(clippy) ${language} copied. Select all, paste, review and submit on LeetCode.`
+						: `$(clippy) ${language} copied. Editor did not open. Nothing was submitted.`,
+					15000,
+				);
+				return;
+			}
 		}
 
 		leetCodeChannel.appendLine(`[Submit] file: ${filePath}`);
