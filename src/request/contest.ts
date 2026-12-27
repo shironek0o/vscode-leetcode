@@ -1,4 +1,9 @@
-import type { LeetCodeAdvanced, QuestionDetailQuestion } from '@leetnotion/leetcode-api';
+import type {
+	LeetCodeAdvanced,
+	ProblemDifficulty,
+	QuestionDetailQuestion,
+} from '@leetnotion/leetcode-api';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { ContestDetail } from '../types';
 
 export class ContestError extends Error {}
@@ -12,6 +17,7 @@ interface ContestProblem {
 	title: string;
 	questionId: string;
 	credit: number;
+	difficulty?: ProblemDifficulty;
 }
 
 export interface Contest extends ContestEvent {
@@ -95,6 +101,41 @@ export async function loadContest(api: LeetCodeAdvanced, slug: string): Promise<
 		);
 	}
 	return { ...event, questions, live: status === 'Live' };
+}
+
+export function contestDifficulty(value: unknown): ProblemDifficulty | undefined {
+	if (value === 1 || value === 'Easy' || value === 'EASY') return 'Easy';
+	if (value === 2 || value === 'Medium' || value === 'MEDIUM') return 'Medium';
+	if (value === 3 || value === 'Hard' || value === 'HARD') return 'Hard';
+}
+
+// Only enrich the picker and navigation. Run and Submit recheck the contest independently.
+export async function loadContestDifficulties(
+	api: LeetCodeAdvanced,
+	event: Contest,
+	previous?: Contest,
+) {
+	if (previous?.slug === event.slug) {
+		for (const q of event.questions) {
+			q.difficulty = contestDifficulty(
+				previous.questions.find((p) => p.slug === q.slug)?.difficulty,
+			);
+		}
+		return;
+	}
+	try {
+		const info = await Promise.race([
+			api.getContestQuestions(event.slug),
+			delay(2000, undefined, { ref: false }),
+		]);
+		if (!info) return;
+		for (const q of event.questions) {
+			const problem = info.questions.find((p) => p.title_slug === q.slug);
+			q.difficulty = contestDifficulty(problem?.difficulty);
+		}
+	} catch {
+		// An unavailable difficulty list must not prevent opening a problem.
+	}
 }
 
 export function verifyLiveProblem(event: Contest, slug: string, questionId: number) {

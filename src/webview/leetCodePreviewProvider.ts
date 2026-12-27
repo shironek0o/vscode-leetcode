@@ -8,7 +8,7 @@ import { readSolution } from '../commands/solution';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetcodeClient } from '../leetCodeClient';
-import { liveQuestion } from '../request/contest';
+import { contestDifficulty, liveQuestion } from '../request/contest';
 import {
 	PageRequest,
 	ProblemPages,
@@ -171,7 +171,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		testsOnly
 			? `<header><strong>${escape(node.name)}</strong></header>`
 			: `
-    ${node.contest ? contestBar(node) : ''}
+    ${node.contest ? contestBar(node, question) : ''}
 	<header${node.contest?.live ? ' class="live-pages"' : ''}>
 		<div class="pages" role="group" aria-label="Problem pages">
 			${tab('description', 'Description', 'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3')}
@@ -510,13 +510,19 @@ function highlightedSubmission(detail: { lang: string; code?: string }) {
 	};
 }
 
-function contestBar(node: IProblem): string {
+function contestBar(node: IProblem, question: QuestionDetailQuestion): string {
 	const event = node.contest!;
 	const questions = event.questions
-		.map(
-			(q, i) => `
-        <button data-command="contestQuestion" data-value="${escape(q.slug)}" title="${escape(q.title)}" aria-pressed="${q.slug === node.slug}">Q${i + 1}</button>`,
-		)
+		.map((q, i) => {
+			const active = q.slug === node.slug;
+			const level =
+				(active && contestDifficulty(question.difficulty)) || contestDifficulty(q.difficulty);
+			const label = escape(
+				[q.title, level, q.credit ? `${q.credit} pts` : ''].filter(Boolean).join(' · '),
+			);
+			const dot = level ? `<span aria-hidden="true" class="contest-dot ${level}"></span>` : '';
+			return `<button data-command="contestQuestion" data-value="${escape(q.slug)}" title="${label}" aria-label="Q${i + 1} ${label}" aria-pressed="${active}">${dot}Q${i + 1}</button>`;
+		})
 		.join('');
 	return `<div class="contest-bar">
         <button id="choose-contest" data-command="chooseContest" title="Choose a contest">
@@ -531,7 +537,14 @@ function contestBar(node: IProblem): string {
 
 function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 	if (node.contest?.live) {
-		return `<div class="title-row"><h1>${escape(node.problemIndex || '')}. ${escape(q.title)}</h1></div><div id="statement">${q.content}</div>`;
+		const slot = node.contest.questions.find((p) => p.slug === node.slug);
+		const level = contestDifficulty(q.difficulty) ?? contestDifficulty(slot?.difficulty);
+		return `<div class="title-row"><h1>${escape(node.problemIndex || '')}. ${escape(q.title)}</h1></div>
+			<div class="metadata">
+				${level ? `<span class="difficulty ${level}">${level}</span>` : ''}
+				${slot?.credit ? `<span class="contest-credit">${escape(String(slot.credit))} pts</span>` : ''}
+			</div>
+			<div id="statement">${q.content}</div>`;
 	}
 	const button = (command: string, value: string, label = escape(value)) =>
 		`<button data-command="${command}" data-value="${escape(value)}">${label}</button>`;

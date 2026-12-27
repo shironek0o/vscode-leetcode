@@ -14,6 +14,8 @@ import * as vscode from 'vscode';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
+import { leetcodeClient } from '../leetCodeClient';
+import { loadContestDifficulties } from '../request/contest';
 import type { ProblemTab } from '../request/problemPages';
 import { Category, IProblem, IQuickItemEx, languages, ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
@@ -74,6 +76,13 @@ export async function previewProblem(
 
 		const apiStart = Date.now();
 		const problem = await leetCodePreviewProvider.getQuestion(node);
+		// Restore difficulty dots for contest files saved by earlier versions.
+		if (
+			input instanceof vscode.Uri &&
+			node.contest?.live &&
+			!node.contest.questions.some((q) => q.difficulty)
+		)
+			await loadContestDifficulties(leetcodeClient.leetcode, node.contest);
 		const apiTime = Date.now() - apiStart;
 		leetCodeChannel.appendLine(`[${node.id}] ${node.name}: API call took ${apiTime}ms`);
 
@@ -257,7 +266,7 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 			node = {
 				...node,
 				id: contestQuestion.questionFrontendId || node.id,
-				difficulty: contestQuestion.difficulty,
+				difficulty: contestQuestion.difficulty || node.difficulty,
 			};
 		}
 		const isDatabaseLanguage = node.tags.indexOf('Database') >= 0;

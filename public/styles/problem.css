@@ -1547,6 +1547,17 @@ article .katex-display,
 	color: var(--muted);
 	border: 1px solid transparent;
 }
+.contest-dot {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+}
+.contest-credit {
+	color: var(--muted);
+	margin-left: 3px;
+}
 .contest-questions button[aria-pressed='true'] {
 	background: var(--surface);
 	border-color: var(--line);

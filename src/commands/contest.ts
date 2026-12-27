@@ -1,7 +1,14 @@
 import * as vscode from 'vscode';
 import { globalState } from '../globalState';
 import { leetcodeClient } from '../leetCodeClient';
-import { Contest, ContestEvent, contestSchedule, loadContest, phase } from '../request/contest';
+import {
+	Contest,
+	ContestEvent,
+	contestSchedule,
+	loadContest,
+	loadContestDifficulties,
+	phase,
+} from '../request/contest';
 import { ProblemState } from '../shared';
 import { getContestDetails } from '../utils/dataUtils';
 import { handleError } from '../utils/errorUtils';
@@ -100,9 +107,10 @@ export async function openContest(previous?: Contest, target?: string): Promise<
 			if (choice !== proceed) return;
 			acknowledged.add(event.slug);
 		}
+		await loadContestDifficulties(leetcodeClient.leetcode, event, previous);
 		const items = event.questions.map((q, i) => ({
 			label: `Q${i + 1}   ${q.title}`,
-			description: q.credit ? `${q.credit} pts` : '',
+			description: [q.difficulty, q.credit ? `${q.credit} pts` : ''].filter(Boolean).join(' · '),
 			question: q,
 			index: i + 1,
 		}));
@@ -126,7 +134,7 @@ export async function openContest(previous?: Contest, target?: string): Promise<
 			isFavorite: false,
 			state: ProblemState.Unknown,
 			passRate: '',
-			difficulty: '',
+			difficulty: q.difficulty ?? '',
 			tags: [],
 			companies: [],
 		});

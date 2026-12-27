@@ -1,7 +1,16 @@
 import type { JudgeCheckResponse, LeetCodeAdvanced } from '@leetnotion/leetcode-api';
+import { USER_AGENT } from '@leetnotion/leetcode-api';
+import axios from 'axios';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Contest, contestSchedule, liveQuestion, loadContest, phase } from '../src/request/contest';
+import {
+	Contest,
+	contestSchedule,
+	liveQuestion,
+	loadContest,
+	loadContestDifficulties,
+	phase,
+} from '../src/request/contest';
 import { judgeContest } from '../src/request/contestJudge';
 
 const now = Math.floor(Date.now() / 1000);
@@ -15,7 +24,13 @@ const event: Contest = {
 	live: true,
 	questions: [slot],
 };
-const attempt = { slug: slot.slug, questionId: 123, lang: 'cpp', code: 'snapshot' };
+const attempt = {
+	action: 'submit' as const,
+	slug: slot.slug,
+	questionId: 123,
+	lang: 'cpp',
+	code: 'snapshot',
+};
 const past = { ...event, startTime: now - 7200 };
 const future = { ...event, startTime: now + 7200 };
 function raw(c: Contest) {
@@ -72,6 +87,43 @@ test('contest windows include the start and exclude the end, including when rest
 		loadContest(api({ contest: { ...event, questions: [] } }), event.slug),
 		/not available/,
 	);
+});
+
+test('contest difficulties come from matching slugs, never position or points', async () => {
+	const session = api({ contest: event });
+	const contest = {
+		...event,
+		questions: ['a', 'b', 'c', 'd', 'e'].map((slug) => ({ ...slot, slug })),
+	};
+	let calls = 0;
+	session.getContestQuestions = async (slug) => {
+		calls++;
+		assert.equal(slug, event.slug);
+		return {
+			questions: ['b', 'a', 'c', 'd'].map((title_slug, i) => ({
+				...slot,
+				title_slug,
+				category_slug: 'algorithms',
+				difficulty: [2, 1, 3, 99][i],
+			})),
+		};
+	};
+	await loadContestDifficulties(session, contest);
+	assert.deepEqual(
+		contest.questions.map((q) => q.difficulty),
+		['Easy', 'Medium', 'Hard', undefined, undefined],
+	);
+	const next = { ...event, questions: [{ ...slot, slug: 'b' }] };
+	await loadContestDifficulties(session, next, contest);
+	assert.equal(next.questions[0].difficulty, 'Medium');
+	assert.equal(calls, 1);
+	session.getContestQuestions = async () => {
+		throw new Error('Unavailable');
+	};
+	const bare = await loadContest(session, event.slug);
+	await loadContestDifficulties(session, bare);
+	assert.equal(bare.questions[0].difficulty, undefined);
+	assert.equal(bare.questions[0].credit, slot.credit);
 });
 
 test('live question must match the selected slot and be visible to the account', async () => {
@@ -144,7 +196,7 @@ test('contest run supports reference IDs and preserves all cases and compiler di
 	const result = await judgeContest(
 		api({ contest: event }),
 		event,
-		{ ...attempt, input: '6\n9' },
+		{ ...attempt, action: 'run', input: '6\n9' },
 		async (path, _, body) => {
 			if (body) {
 				assert.match(path, /\/contest\/api\/.+\/interpret_solution\/$/);
@@ -215,7 +267,7 @@ test('a completed run with a wrong answer does not pass the testcase panel', asy
 	const [result] = await judgeContest(
 		api({ contest: event }),
 		event,
-		{ ...attempt, input: '1' },
+		{ ...attempt, action: 'run', input: '1' },
 		async (_path, _referer, body) =>
 			body
 				? { interpret_id: 'runcode_271' }
@@ -230,4 +282,142 @@ test('a completed run with a wrong answer does not pass the testcase panel', asy
 	assert.equal(result.ok, false);
 	assert.deepEqual(result.answer, ['3']);
 	assert.deepEqual(result.expected_answer, ['2']);
+});
+
+test('contest requests use the current CSRF token and standard judge headers without redirects', async (t) => {
+	const original = axios.defaults.adapter;
+	t.after(() => {
+		axios.defaults.adapter = original;
+	});
+	const client = api({ contest: event });
+	const credential = { csrf: 'old', session: 'fixture' };
+	const graphql = client.graphql;
+	Object.assign(client, {
+		credential,
+		graphql: async (...args: Parameters<typeof graphql>) => {
+			credential.csrf = 'fresh';
+			return graphql(...args);
+		},
+	});
+	const calls: string[] = [];
+	axios.defaults.adapter = async (config) => {
+		const { method, url, headers, maxRedirects } = config;
+		calls.push(`${method} ${url}`);
+		assert.equal(maxRedirects, 0);
+		assert.equal(headers.get('user-agent'), USER_AGENT);
+		assert.equal(headers.get('x-requested-with'), 'XMLHttpRequest');
+		assert.equal(headers.get('x-csrftoken'), 'fresh');
+		assert.equal(headers.get('cookie'), 'csrftoken=fresh; LEETCODE_SESSION=fixture');
+		assert.equal(headers.get('origin'), 'https://leetcode.com');
+		assert.equal(
+			headers.get('referer'),
+			'https://leetcode.com/contest/weekly-contest-500/problems/example-problem/',
+		);
+		if (method === 'post') assert.equal(JSON.parse(config.data).data_input, '');
+		return {
+			status: 200,
+			statusText: 'OK',
+			headers: {},
+			config,
+			data: method === 'post' ? { interpret_id: 'run_1' } : check,
+		};
+	};
+	const [result] = await judgeContest(client, event, { ...attempt, action: 'run', input: '' });
+	assert.equal(result.ok, true);
+	assert.deepEqual(calls, [
+		'post https://leetcode.com/contest/api/weekly-contest-500/problems/example-problem/interpret_solution/',
+		'get https://leetcode.com/submissions/detail/run_1/check/',
+	]);
+	credential.session = '';
+	await assert.rejects(judgeContest(client, event, attempt), /Sign in/);
+	assert.equal(calls.length, 2);
+});
+
+test('missing contest test input cannot turn Run into a real submission', async () => {
+	let posts = 0;
+	await assert.rejects(
+		judgeContest(
+			api({ contest: event }),
+			event,
+			{ ...attempt, action: 'run', input: undefined! },
+			async () => {
+				posts++;
+				return { submission_id: 1 };
+			},
+		),
+		/missing test input/,
+	);
+	assert.equal(posts, 0);
+});
+
+test('contest failures identify the cause without leaking response bodies or retrying', async () => {
+	for (const [status, message] of [
+		[302, /Sign in/],
+		[401, /Sign in/],
+		[403, /denied/],
+		[429, /Too many/],
+		[502, /unavailable/],
+		[400, /rejected/],
+	] as const) {
+		let calls = 0;
+		const request = async () => {
+			calls++;
+			throw { isAxiosError: true, response: { status, data: 'private body' }, message: 'secret' };
+		};
+		await assert.rejects(
+			judgeContest(
+				api({ contest: event }),
+				event,
+				{ ...attempt, action: 'run', input: '1' },
+				request,
+			),
+			(e: Error) => {
+				assert.match(e.message, new RegExp(`HTTP ${status}`));
+				assert.match(e.message, message);
+				assert.doesNotMatch(e.message, /secret|private body|snapshot/);
+				return true;
+			},
+		);
+		assert.equal(calls, 1);
+	}
+	const session = api({ contest: event });
+	const run = { ...attempt, action: 'run' as const, input: '1' };
+	await assert.rejects(
+		judgeContest(session, event, run, async () => {
+			throw {
+				isAxiosError: true,
+				response: { status: 403, headers: { 'cf-mitigated': 'challenge' } },
+			};
+		}),
+		/403.*browser check/,
+	);
+	await assert.rejects(
+		judgeContest(session, event, attempt, async () => {
+			throw { isAxiosError: true, code: 'ECONNABORTED' };
+		}),
+		/status unknown.*timed out.*No retry/,
+	);
+	await assert.rejects(
+		judgeContest(session, event, run, async (_path, _referer, body) => {
+			if (body) return { interpret_id: 'run_21' };
+			throw { isAxiosError: true, response: { status: 429 } };
+		}),
+		/result run_21.*429/,
+	);
+});
+
+test('an accepted Run without counts needs an explicit verdict', async () => {
+	for (const correct_answer of [undefined, false, true]) {
+		const [result] = await judgeContest(
+			api({ contest: event }),
+			event,
+			{ ...attempt, action: 'run', input: '1' },
+			async (_path, _referer, body) =>
+				body
+					? { interpret_id: 'run_1' }
+					: { state: 'SUCCESS', status_msg: 'Accepted', correct_answer },
+		);
+		assert.equal(result.ok, correct_answer === true);
+		if (correct_answer === undefined) assert.equal(result.state, 'Result unconfirmed');
+	}
 });
