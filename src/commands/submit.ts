@@ -40,7 +40,7 @@ export async function submitSolution(uri?: vscode.Uri, expectedSlug?: string): P
 				{
 					modal: true,
 					detail:
-						'Live submission (experimental). A wrong answer may incur a time penalty. The official standings determine your score.',
+						'Live submission (experimental). A wrong answer may incur a time penalty. The official standings determine your score. Code Replay will not include edits made in your local file.',
 				},
 				confirm,
 			);

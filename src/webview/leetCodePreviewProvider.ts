@@ -4,11 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { commands, env, Uri, ViewColumn, window } from 'vscode';
+import { openContestPage } from '../commands/contestPage';
 import { readSolution } from '../commands/solution';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetcodeClient } from '../leetCodeClient';
-import { contestDifficulty, liveQuestion } from '../request/contest';
+import { contestDifficulty, liveQuestion, officialContestUrl } from '../request/contest';
 import {
 	PageRequest,
 	ProblemPages,
@@ -270,6 +271,15 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 			}
 			case 'chooseContest':
 				if (this.node.contest) await commands.executeCommand('leetnotion.openContest');
+				break;
+			case 'contestPage':
+				if (this.node.contest && !this.running && !this.submitting) {
+					try {
+						await openContestPage(officialContestUrl(this.node.contest, this.node));
+					} catch (error) {
+						await handleError(error, 'open the official contest page');
+					}
+				}
 				break;
 			case 'page':
 				if (message.request && !this.options.testsOnly) await this.loadPage(message.request);
@@ -536,6 +546,12 @@ function contestBar(node: IProblem, question: QuestionDetailQuestion): string {
 }
 
 function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
+	const official = node.contest
+		? `<button id="contest-page" data-command="contestPage">
+			${icon('M14 3h7v7 M21 3L10 14 M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5')}
+			<span>Rankings &amp; Replay</span>
+		</button>`
+		: '';
 	if (node.contest?.live) {
 		const slot = node.contest.questions.find((p) => p.slug === node.slug);
 		const level = contestDifficulty(q.difficulty) ?? contestDifficulty(slot?.difficulty);
@@ -543,6 +559,7 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 			<div class="metadata">
 				${level ? `<span class="difficulty ${level}">${level}</span>` : ''}
 				${slot?.credit ? `<span class="contest-credit">${escape(String(slot.credit))} pts</span>` : ''}
+				${official}
 			</div>
 			<div id="statement">${q.content}</div>`;
 	}
@@ -597,6 +614,7 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 			${tags ? button('topics', 'Topics', icon('M3 3h9l9 9-9 9-9-9z M8 8h.1') + 'Topics') : ''}
 			${companies ? button('companies', 'Companies', icon('M3 21V4h12v17 M15 10h6v11H2 M7 8h.1 M11 8h.1 M7 12h.1 M11 12h.1 M7 16h.1 M11 16h.1') + 'Companies') : ''}
 			${hints ? button('hint', 'Hint', icon('M9 20h6 M9 16c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8z') + 'Hint') : ''}
+			${official}
 		</div>
 		<div id="statement-notice" role="status"></div>
 		<div id="statement" lang="en">${q.content || '<p>Problem description unavailable.</p>'}</div>

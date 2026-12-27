@@ -113,6 +113,14 @@ During a live contest, the extension hides hints, editorials, community solution
 > [!WARNING]
 > Live **Run** and **Submit** are experimental. Live scoring hasn’t been verified. If a contest submission fails, the extension never retries it as a regular submission. The last version before contest support is [v2.2.1](https://github.com/shironek0o/vscode-leetcode/tree/v2.2.1).
 
+### Contest Code Replay
+
+Choose **Official editor** when you enter a live contest, then select a problem. Write, run and submit in the LeetCode editor from the start. It opens in [VS Code’s integrated browser](https://code.visualstudio.com/docs/debugtest/integrated-browser), which may ask you to sign in separately. If the integrated browser is unavailable, you can open the page in your default browser.
+
+**Open locally** keeps your usual VS Code editor. Run and Submit send your current solution without its edit history. Switching editors later cannot recover earlier edits.
+
+After the contest, select **Rankings & Replay** to open the official standings. LeetCode decides whether a [Code Replay](https://leetcode.com/discuss/post/5736503/) is available for each submission.
+
 ## Settings
 
 | Setting                      | Example              | Purpose                   |

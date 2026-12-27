@@ -15,7 +15,7 @@ import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
 import { leetcodeClient } from '../leetCodeClient';
-import { loadContestDifficulties } from '../request/contest';
+import { loadContestDifficulties, officialContestUrl, phase } from '../request/contest';
 import type { ProblemTab } from '../request/problemPages';
 import { Category, IProblem, IQuickItemEx, languages, ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
@@ -32,6 +32,7 @@ import { getCodeFooter, getCodeHeader, IDescriptionConfiguration } from '../util
 import { DialogOptions, openSettingsEditor, promptHintMessage } from '../utils/uiUtils';
 import { selectWorkspaceFolder } from '../utils/workspaceUtils';
 import { leetCodePreviewProvider } from '../webview/leetCodePreviewProvider';
+import { openContestPage } from './contestPage';
 import * as list from './list';
 
 export async function previewProblem(
@@ -72,6 +73,15 @@ export async function previewProblem(
 	}
 
 	try {
+		if (node.contest?.live && phase(node.contest) === 'Practice') {
+			const rankings = 'Rankings & Replay';
+			const choice = await vscode.window.showInformationMessage(
+				'This contest has ended. Reopen it from the trophy menu to practice. Code Replay does not include local edits.',
+				rankings,
+			);
+			if (choice === rankings) await openContestPage(officialContestUrl(node.contest));
+			return;
+		}
 		const totalStart = Date.now();
 
 		const apiStart = Date.now();

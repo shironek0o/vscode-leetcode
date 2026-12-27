@@ -1558,6 +1558,10 @@ article .katex-display,
 	color: var(--muted);
 	margin-left: 3px;
 }
+#contest-page {
+	margin-left: auto;
+	color: var(--link);
+}
 .contest-questions button[aria-pressed='true'] {
 	background: var(--surface);
 	border-color: var(--line);

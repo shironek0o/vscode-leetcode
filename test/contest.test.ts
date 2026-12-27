@@ -9,6 +9,7 @@ import {
 	liveQuestion,
 	loadContest,
 	loadContestDifficulties,
+	officialContestUrl,
 	phase,
 } from '../src/request/contest';
 import { judgeContest } from '../src/request/contestJudge';
@@ -87,6 +88,21 @@ test('contest windows include the start and exclude the end, including when rest
 		loadContest(api({ contest: { ...event, questions: [] } }), event.slug),
 		/not available/,
 	);
+});
+
+test('official contest pages use the verified live slot and switch to rankings at expiry', () => {
+	const editor = 'https://leetcode.com/contest/weekly-contest-500/problems/example-problem/';
+	const ranking = 'https://leetcode.com/contest/weekly-contest-500/ranking/';
+	assert.equal(officialContestUrl(event, slot), editor);
+	assert.equal(officialContestUrl(event, attempt), editor);
+	assert.equal(officialContestUrl(past, slot), ranking);
+	assert.equal(officialContestUrl({ ...past, live: false }), ranking);
+	assert.throws(() => officialContestUrl(event), /not ended/);
+	assert.throws(() => officialContestUrl(future, slot));
+	assert.throws(() => officialContestUrl({ ...event, registered: false }, slot));
+	assert.throws(() => officialContestUrl(event, { ...slot, questionId: 999 }));
+	assert.throws(() => officialContestUrl(event, { ...slot, slug: '../other' }));
+	assert.throws(() => officialContestUrl({ ...past, slug: '//example.org' }));
 });
 
 test('contest difficulties come from matching slugs, never position or points', async () => {

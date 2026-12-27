@@ -113,6 +113,14 @@ C++ 解答會存到 `contests/<contest-slug>/Q1.<problem-slug>.cpp`。切回同�
 > [!WARNING]
 > **Live** 的 **Run** 和 **Submit** 仍在實驗階段，尚未驗證正式比賽的計分結果。比賽提交失敗時，不會自動改送一般評測。需要回到加入比賽功能前的版本，可以使用 [v2.2.1](https://github.com/shironek0o/vscode-leetcode/tree/v2.2.1)。
 
+### 比賽程式碼回放
+
+想在賽後看官方回放，進入比賽時請選 **Official editor**，選題後從一開始就在 LeetCode 編輯器裡寫程式、測試和提交。題目會在 [VS Code 內建瀏覽器](https://code.visualstudio.com/docs/debugtest/integrated-browser)開啟，可能需要另外登入。若無法開啟內建瀏覽器，可以改用預設瀏覽器。
+
+選 **Open locally** 可以照常在 VS Code 寫程式。Run 和 Submit 只會送出當下的程式碼，不會附上編輯紀錄。中途切到官方編輯器也無法補回先前的操作。
+
+賽後按 **Rankings & Replay** 開啟該場的官方排名頁。每筆提交是否有 [Code Replay](https://leetcode.com/discuss/post/5736503/)，由 LeetCode 決定。
+
 ## 設定
 
 | 設定                         | 範例                 | 用途                     |

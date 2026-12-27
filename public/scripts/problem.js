@@ -22,8 +22,11 @@ import { setupPages } from './pages.js';
 	let raw = !width || !!draft?.raw;
 	let collapsed = !!main && (saved.collapsed ?? !run);
 	let descriptionCollapsed = collapsed;
+	const contestPage = byId('contest-page');
 	const busy = (button) => {
+		if (contestPage) contestPage.disabled = !!button;
 		for (const action of [run, submit]) {
+			if (!action) continue;
 			action.disabled =
 				!!button ||
 				(config.live &&
@@ -33,6 +36,12 @@ import { setupPages } from './pages.js';
 			else action.removeAttribute('aria-busy');
 		}
 	};
+	if (contestPage && config.live) {
+		contestPage.querySelector('span').textContent = 'Official editor';
+		contestPage.title =
+			'Write and submit on LeetCode for Code Replay. This opens a separate editor without your local edits.';
+		contestPage.setAttribute('aria-description', contestPage.title);
+	}
 	if (config.live) {
 		const clock = byId('countdown');
 		const tick = () => {
@@ -46,6 +55,11 @@ import { setupPages } from './pages.js';
 			if (seconds) setTimeout(tick, 1000);
 			else {
 				busy();
+				if (contestPage) {
+					contestPage.querySelector('span').textContent = 'Rankings & Replay';
+					contestPage.removeAttribute('title');
+					contestPage.removeAttribute('aria-description');
+				}
 				document.querySelector('.contest-mode').textContent = 'Closed';
 				document
 					.querySelectorAll('.contest-questions button')
@@ -437,9 +451,15 @@ import { setupPages } from './pages.js';
 				details.scrollIntoView({ block: 'start' });
 				details.querySelector('summary').focus({ preventScroll: true });
 			} else if (
-				['tag', 'company', 'contest', 'question', 'chooseContest', 'contestQuestion'].includes(
-					command,
-				)
+				[
+					'tag',
+					'company',
+					'contest',
+					'question',
+					'chooseContest',
+					'contestQuestion',
+					'contestPage',
+				].includes(command)
 			)
 				send(command, value);
 		};

@@ -7,11 +7,13 @@ import {
 	contestSchedule,
 	loadContest,
 	loadContestDifficulties,
+	officialContestUrl,
 	phase,
 } from '../request/contest';
 import { ProblemState } from '../shared';
 import { getContestDetails } from '../utils/dataUtils';
 import { handleError } from '../utils/errorUtils';
+import { openContestPage } from './contestPage';
 import { showProblem } from './show';
 
 async function chooseContest(): Promise<ContestEvent | undefined> {
@@ -93,35 +95,52 @@ export async function openContest(previous?: Contest, target?: string): Promise<
 			return;
 		}
 		const event = await loadContest(leetcodeClient.leetcode, selected.slug);
-		if (event.live && !acknowledged.has(event.slug)) {
-			const proceed = 'Open live contest';
+		let useOfficialEditor = false;
+		if (event.live && (!target || !acknowledged.has(event.slug))) {
+			const local = 'Open locally';
+			const official = 'Official editor';
 			const choice = await vscode.window.showWarningMessage(
 				`${event.title} is live. AI-generated solutions and external assistance are prohibited.`,
 				{
 					modal: true,
 					detail:
-						'Leetcode hides hints, solutions and its AI actions. Editor completions and other extensions keep their own settings. Contest Run and Submit are experimental. Verify official standings on LeetCode.',
+						'For Code Replay, write and submit in the official editor from the start. It opens in VS Code and may require a separate sign-in.\n\nLocal Run and Submit are experimental. They send the current solution without your editing history. Hints, solutions and AI actions are hidden. Editor completions keep their settings.',
 				},
-				proceed,
+				local,
+				official,
 			);
-			if (choice !== proceed) return;
-			acknowledged.add(event.slug);
+			if (choice !== local && choice !== official) return;
+			useOfficialEditor = choice === official;
+			if (!useOfficialEditor) acknowledged.add(event.slug);
 		}
 		await loadContestDifficulties(leetcodeClient.leetcode, event, previous);
-		const items = event.questions.map((q, i) => ({
-			label: `Q${i + 1}   ${q.title}`,
-			description: [q.difficulty, q.credit ? `${q.credit} pts` : ''].filter(Boolean).join(' · '),
-			question: q,
-			index: i + 1,
-		}));
+		const items: (vscode.QuickPickItem & { question?: Contest['questions'][number] })[] =
+			event.questions.map((q, i) => ({
+				label: `Q${i + 1}   ${q.title}`,
+				description: [q.difficulty, q.credit ? `${q.credit} pts` : ''].filter(Boolean).join(' · '),
+				question: q,
+			}));
+		if (!event.live) {
+			items.push({
+				label: '$(history) Rankings & Replay',
+				description: 'Open the official contest standings',
+			});
+		}
 		const selectedQuestion = target
-			? items.find((q) => q.question.slug === target)
+			? items.find((item) => item.question?.slug === target)
 			: await vscode.window.showQuickPick(items, {
 					title: `${event.title} · ${event.live ? 'Live' : 'Practice'}`,
-					placeHolder: 'Choose a problem to open locally',
+					placeHolder: useOfficialEditor
+						? 'Choose a problem to open in the official LeetCode editor'
+						: 'Choose a problem or contest action',
 				});
 		if (!selectedQuestion) return;
-		const { question: q, index } = selectedQuestion;
+		const q = selectedQuestion.question;
+		if (!q || useOfficialEditor) {
+			await openContestPage(officialContestUrl(event, q));
+			return;
+		}
+		const index = event.questions.indexOf(q) + 1;
 		const id = globalState.getTitleSlugQuestionNumberMapping()?.[q.slug] || q.questionId;
 		await showProblem({
 			id,

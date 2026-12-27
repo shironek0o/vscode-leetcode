@@ -155,6 +155,18 @@ export function verifyLiveProblem(event: Contest, slug: string, questionId: numb
 	}
 }
 
+export function officialContestUrl(
+	event: Contest,
+	problem?: { slug: string; questionId: string | number },
+): string {
+	if (!validEvent(event)) throw new ContestError('Could not verify this contest.');
+	const base = `https://leetcode.com/contest/${event.slug}/`;
+	if (phase(event) === 'Practice') return base + 'ranking/';
+	if (!problem) throw new ContestError('This contest has not ended yet.');
+	verifyLiveProblem(event, problem.slug, Number(problem.questionId));
+	return `${base}problems/${problem.slug}/`;
+}
+
 export async function liveQuestion(
 	api: LeetCodeAdvanced,
 	event: Contest,
